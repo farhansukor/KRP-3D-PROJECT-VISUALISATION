@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>RCS120Ai-3 Screen & Crusher Block – Construction Sequence</title>
+<style>
+  :root{--ink:#1d2433;--muted:#5b6474;--line:#d9dde4;--acc:#1f3a63;--bg:#f3f4f6}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+  body{display:flex;flex-direction:column}
+  header{padding:10px 14px 6px;background:#fff;border-bottom:1px solid var(--line)}
+  header h1{font-size:15px;margin:0;font-weight:650}
+  header p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+  #stage{position:relative;flex:1;min-height:320px;touch-action:none}
+  canvas{display:block;width:100%;height:100%}
+  #cap{position:absolute;left:10px;right:10px;top:10px;background:rgba(255,255,255,.93);border:1px solid var(--line);border-radius:10px;padding:8px 11px;pointer-events:none;max-width:560px}
+  #cap .n{font-size:11px;color:var(--muted);letter-spacing:.02em}
+  #cap .t{font-size:14px;font-weight:650;margin-top:1px}
+  #cap .d{font-size:12.5px;color:#3a4352;margin-top:3px;line-height:1.35}
+  #legend{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:11px;color:#3a4352;pointer-events:none}
+  #legend div{display:flex;align-items:center;gap:6px;margin:2px 0}
+  #legend i{display:inline-block;width:12px;height:9px;border-radius:2px}
+  .ctl{background:#fff;border-top:1px solid var(--line);padding:8px 10px 10px;display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  button,select{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:7px 10px;min-height:36px;cursor:pointer}
+  button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  button.pri{background:var(--acc);color:#fff;border-color:var(--acc);min-width:64px}
+  input[type=range]{flex:1;min-width:120px;accent-color:var(--acc);height:28px}
+  #tl{font-size:12px;color:var(--muted);min-width:70px;text-align:right;font-variant-numeric:tabular-nums}
+  #steps{flex:1;min-width:150px;max-width:100%}
+</style>
+</head>
+<body>
+<header>
+  <h1>RCS120Ai-3 screen block &amp; crusher block – construction sequence</h1>
+  <p>Raft 400 · 200 mm walls · compacted crusher run · reinforced top slab · D&amp;G pedestals. Drag to rotate, pinch to zoom.</p>
+</header>
+<div id="stage">
+  <div id="cap"><div class="n" id="capn"></div><div class="t" id="capt"></div><div class="d" id="capd"></div></div>
+  <div id="legend">
+    <div><i style="background:#bdb9b0"></i>Concrete</div>
+    <div><i style="background:#c99a5b"></i>Formwork</div>
+    <div><i style="background:#c0392b"></i>Y-bar</div>
+    <div><i style="background:#e0a33a"></i>BRC mesh</div>
+    <div><i style="background:#b59a74"></i>Crusher run</div>
+    <div><i style="background:#3d5a80"></i>Steel plates</div>
+  </div>
+</div>
+<div class="ctl">
+  <div class="row">
+    <button id="prev" aria-label="Previous step">⏮</button>
+    <button id="play" class="pri">▶ Play</button>
+    <button id="next" aria-label="Next step">⏭</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
+    <span id="tl">0 s</span>
+  </div>
+  <div class="row">
+    <button id="xray">X-ray view</button>
+    <button id="steel">Hide steel</button>
+    <button id="dims" class="on">Dimensions</button>
+    <select id="speed" aria-label="Speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    <select id="steps" aria-label="Jump to step"></select>
+    <button id="reset">Reset view</button>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xeef0f3);
+scene.fog=new THREE.Fog(0xeef0f3,30,70);
+const camera=new THREE.PerspectiveCamera(42,1,0.05,200);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.target.set(3.3,0.9,3.2); controls.maxPolarAngle=Math.PI*0.495;
+controls.minDistance=3; controls.maxDistance=40;
+function resetView(){const a=Math.max(0.3,(stage.clientWidth||1)/(stage.clientHeight||1)); const f=a<1?Math.pow(1/a,1.05):1; const tg=new THREE.Vector3(3.3,0.9,3.2); controls.target.copy(tg); camera.position.set(tg.x+(-8.8)*f,tg.y+6.3*f,tg.z+10.3*f); controls.update();}
+resetView();
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a7f6a,0.75));
+const sun=new THREE.DirectionalLight(0xffffff,0.85); sun.position.set(-6,14,9); sun.castShadow=true;
+sun.shadow.mapSize.set(1536,1536); Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:40});
+sun.target.position.set(3.3,0,3.4); scene.add(sun,sun.target);
+
+// ---------- materials ----------
+const concreteMats=[];
+function concMat(c){const m=new THREE.MeshStandardMaterial({color:c,roughness:0.92,metalness:0}); concreteMats.push(m); return m;}
+const mRaft=concMat(0xb4b0a7), mWall=concMat(0xc4c0b7), mSlab=concMat(0xbdb9b0), mPed=concMat(0xaeaaa1);
+const mY=new THREE.MeshStandardMaterial({color:0xc0392b,roughness:0.6,metalness:0.3});
+const mBRC=new THREE.MeshStandardMaterial({color:0xe0a33a,roughness:0.6,metalness:0.3});
+const mSteel=new THREE.MeshStandardMaterial({color:0x3d5a80,roughness:0.45,metalness:0.55});
+const mCap=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:0.5,metalness:0.5});
+const mLeg=new THREE.MeshStandardMaterial({color:0x6c7a89,roughness:0.5,metalness:0.5});
+function formMat(){return new THREE.MeshStandardMaterial({color:0xc99a5b,roughness:0.85,transparent:true,opacity:1});}
+const mFormRaft=formMat(), mFormWall=formMat(), mFormCw=formMat(), mFormSlab=formMat(), mFormPed=formMat();
+// gravel texture
+const gc=document.createElement('canvas'); gc.width=gc.height=256; const g=gc.getContext('2d');
+g.fillStyle='#b59a74'; g.fillRect(0,0,256,256);
+for(let i=0;i<2600;i++){const s=1+Math.random()*3.2; const v=120+Math.random()*90|0; g.fillStyle=`rgb(${v},${v-14},${v-34})`; g.beginPath(); g.arc(Math.random()*256,Math.random()*256,s,0,7); g.fill();}
+const gtex=new THREE.CanvasTexture(gc); gtex.wrapS=gtex.wrapT=THREE.RepeatWrapping; gtex.repeat.set(3,3);
+const mFill=new THREE.MeshStandardMaterial({map:gtex,roughness:1,color:0xffffff});
+const mGround=new THREE.MeshStandardMaterial({color:0x8f9296,roughness:1});
+
+// ground
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),mGround); ground.rotation.x=-Math.PI/2; ground.position.set(3.3,-0.401,3.4); ground.receiveShadow=true; scene.add(ground);
+const grid=new THREE.GridHelper(40,40,0x75787c,0x808387); grid.position.set(3.3,-0.399,3.4); grid.material.opacity=0.25; grid.material.transparent=true; scene.add(grid);
+
+// ---------- helpers ----------
+function growBox(w,h,d,mat,x,y,z){ // box whose base sits at y, grows upward with scale.y
+  const geo=new THREE.BoxGeometry(w,h,d); geo.translate(0,h/2,0);
+  const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; scene.add(m); return m;
+}
+const UP=new THREE.Vector3(0,1,0);
+function bars(segs,r,mat){ // instanced cylinders
+  const geo=new THREE.CylinderGeometry(r,r,1,6); const im=new THREE.InstancedMesh(geo,mat,segs.length);
+  const M=new THREE.Matrix4(), q=new THREE.Quaternion(), s=new THREE.Vector3(), p=new THREE.Vector3(), d=new THREE.Vector3();
+  segs.forEach((sg,i)=>{const a=new THREE.Vector3(sg[0],sg[1],sg[2]), b=new THREE.Vector3(sg[3],sg[4],sg[5]);
+    d.subVectors(b,a); const L=d.length(); p.addVectors(a,b).multiplyScalar(0.5); q.setFromUnitVectors(UP,d.normalize()); s.set(1,L,1); M.compose(p,q,s); im.setMatrixAt(i,M);});
+  im.count=0; scene.add(im); return {im,n:segs.length};
+}
+function reveal(b,p){b.im.count=Math.floor(b.n*Math.max(0,Math.min(1,p))); b.im.visible=b.im.count>0;}
+function panel(x1,z1,x2,z2,y0,h,t,mat,out){ // vertical board along a line, offset outward by out vector
+  const L=Math.hypot(x2-x1,z2-z1); const geo=new THREE.BoxGeometry(L,h,t); geo.translate(0,h/2,0);
+  const m=new THREE.Mesh(geo,mat); m.position.set((x1+x2)/2+out[0]*t/2,y0,(z1+z2)/2+out[1]*t/2);
+  m.rotation.y=-Math.atan2(z2-z1,x2-x1); m.castShadow=true; m.userData={base:m.position.clone(),out}; scene.add(m); return m;
+}
+function rectPanels(x0,z0,x1,z1,y0,h,mat,outward,skip){ // panels on the 4 faces of a rectangle; outward=true → outside faces
+  const s=outward?1:-1, arr=[], t=0.025;
+  const faces=[[x0,z0,x1,z0,[0,-s]],[x1,z0,x1,z1,[s,0]],[x1,z1,x0,z1,[0,s]],[x0,z1,x0,z0,[-s,0]]];
+  faces.forEach((f,i)=>{ if(skip&&skip.includes(i)) return; arr.push(panel(f[0],f[1],f[2],f[3],y0,h,t,mat,f[4])); });
+  return arr;
+}
+function formState(list,mat,pIn,pOut){ // pIn: erect progress, pOut: strip progress
+  const vis=pIn>0&&pOut<1; list.forEach(m=>{m.visible=vis; const o=m.userData.out, b=m.userData.base;
+    const drop=(1-ease(pIn))*0.6, pull=ease(pOut)*0.45;
+    m.position.set(b.x+o[0]*pull,b.y+drop,b.z+o[1]*pull);}); mat.opacity=Math.min(ease(pIn)*1.0,1-ease(pOut));
+}
+function ease(p){p=Math.max(0,Math.min(1,p)); return p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;}
+function grow(m,p,hidden0=true){m.scale.y=Math.max(0.0001,ease(p)); m.visible=!(hidden0&&p<=0);}
+
+// ---------- geometry (m) ----------  X along (A-end of screen at x=0.3), Z across (screen LINE-1 face z=3.42, crusher side +Z)
+const RAFT=[[0,0],[6.6,0],[6.6,4.4],[5.8,4.4],[5.8,6.9],[3.3,6.9],[3.3,4.4],[0,4.4]];
+const SB={x0:0.3,x1:6.3,z0:0.98,z1:3.42,h:1.5,top:2.0};      // screen block
+const CB={x0:3.475,x1:5.625,z0:3.42,z1:5.50,h:0.375,top:0.75}; // crusher block (abuts screen LINE-1 face)
+const T=0.2;
+// raft
+const shp=new THREE.Shape(); RAFT.forEach((p,i)=>i?shp.lineTo(p[0],p[1]):shp.moveTo(p[0],p[1]));
+const rgeo=new THREE.ExtrudeGeometry(shp,{depth:0.4,bevelEnabled:false}); rgeo.rotateX(Math.PI/2); rgeo.translate(0,0.4,0);
+const raft=new THREE.Mesh(rgeo,mRaft); raft.position.y=-0.4; raft.castShadow=raft.receiveShadow=true; scene.add(raft);
+function inPoly(x,z,P){let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j]; if(((zi>z)!=(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi)) c=!c;} return c;}
+const raftForms=[]; for(let i=0;i<RAFT.length;i++){const a=RAFT[i],b=RAFT[(i+1)%RAFT.length]; const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz); let n=[dz/L,-dx/L];
+  const mx=(a[0]+b[0])/2+n[0]*0.05, mz=(a[1]+b[1])/2+n[1]*0.05; if(inPoly(mx,mz,RAFT)) n=[-n[0],-n[1]];
+  raftForms.push(panel(a[0],a[1],b[0],b[1],-0.42,0.5,0.025,mFormRaft,n));}
+// raft rebar (2 mats) + wall starter bars
+function mat2(x0,x1,z0,z1,y,sp){const s=[]; for(let z=z0;z<=z1+1e-6;z+=sp) s.push([x0,y,z,x1,y,z]); for(let x=x0;x<=x1+1e-6;x+=sp) s.push([x,y+0.016,z0,x,y+0.016,z1]); return s;}
+let rs=[]; for(const y of [-0.34,-0.07]){rs=rs.concat(mat2(0.05,6.55,0.05,4.35,y,0.2),mat2(3.35,5.75,4.35,6.85,y,0.2));}
+const raftBars=bars(rs,0.008,mY);
+function perimPts(b,inset,sp){const x0=b.x0+inset,x1=b.x1-inset,z0=b.z0+inset,z1=b.z1-inset,pts=[]; const L=[[x0,z0,x1,z0],[x1,z0,x1,z1],[x1,z1,x0,z1],[x0,z1,x0,z0]];
+  L.forEach(l=>{const len=Math.hypot(l[2]-l[0],l[3]-l[1]); const n=Math.max(1,Math.round(len/sp)); for(let i=0;i<n;i++){const t=i/n; pts.push([l[0]+(l[2]-l[0])*t,l[1]+(l[3]-l[1])*t]);}}); return {pts,L};}
+let st=[]; for(const B of [SB,CB]) for(const ins of [0.05,0.15]) perimPts(B,ins,0.2).pts.forEach(p=>st.push([p[0],-0.3,p[1],p[0],0.6,p[1]]));
+const starterBars=bars(st,0.008,mY);
+// walls
+function wallsOf(B,mat){const out=[]; const h=B.h;
+  out.push(growBox(B.x1-B.x0,h,T,mat,(B.x0+B.x1)/2,0,B.z0+T/2)); out.push(growBox(B.x1-B.x0,h,T,mat,(B.x0+B.x1)/2,0,B.z1-T/2));
+  out.push(growBox(T,h,B.z1-B.z0-2*T,mat,B.x0+T/2,0,(B.z0+B.z1)/2)); out.push(growBox(T,h,B.z1-B.z0-2*T,mat,B.x1-T/2,0,(B.z0+B.z1)/2)); return out;}
+const sWalls=wallsOf(SB,mWall), cWalls=wallsOf(CB,mWall);
+function wallBars(B,top){const s=[]; for(const ins of [0.05,0.15]){const pp=perimPts(B,ins,0.2); pp.pts.forEach(p=>s.push([p[0],0.55,p[1],p[0],top,p[1]]));
+    for(let y=0.1;y<B.h;y+=0.2) pp.L.forEach(l=>s.push([l[0],y,l[1],l[2],y,l[3]]));} return s;}
+const sWallBars=bars(wallBars(SB,SB.h+0.38),0.008,mY), cWallBars=bars(wallBars(CB,CB.h+0.32),0.008,mY);
+const sWallForm=rectPanels(SB.x0,SB.z0,SB.x1,SB.z1,0,SB.h+0.05,mFormWall,true).concat(rectPanels(SB.x0+T,SB.z0+T,SB.x1-T,SB.z1-T,0,SB.h+0.05,mFormWall,false));
+const cWallForm=rectPanels(CB.x0,CB.z0,CB.x1,CB.z1,0,CB.h+0.05,mFormCw,true,[0]).concat(rectPanels(CB.x0+T,CB.z0+T,CB.x1-T,CB.z1-T,0,CB.h+0.05,mFormCw,false));
+// fill layers
+const TC=0.1875, TL=0.245;
+function fillLayers(B,n){const arr=[]; const w=B.x1-B.x0-2*T, d=B.z1-B.z0-2*T; for(let i=0;i<n;i++){const geo=new THREE.BoxGeometry(w,1,d); geo.translate(0,0.5,0);
+  const m=new THREE.Mesh(geo,mFill); m.position.set((B.x0+B.x1)/2,i*TC,(B.z0+B.z1)/2); m.receiveShadow=true; m.visible=false; scene.add(m); arr.push(m);} return arr;}
+const sFill=fillLayers(SB,8), cFill=fillLayers(CB,2);
+// plate compactor
+const comp=new THREE.Group();
+const cp1=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.05,0.45),new THREE.MeshStandardMaterial({color:0x2e3238,metalness:0.4,roughness:0.6})); cp1.position.y=0.025;
+const cp2=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.26,0.3),new THREE.MeshStandardMaterial({color:0xe8a33d,roughness:0.6})); cp2.position.set(-0.03,0.18,0);
+const cp3=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,0.9,6),new THREE.MeshStandardMaterial({color:0x2e3238})); cp3.position.set(-0.45,0.45,0); cp3.rotation.z=Math.PI/3.2;
+const cp4=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,0.36,6),new THREE.MeshStandardMaterial({color:0x2e3238})); cp4.position.set(-0.83,0.69,0); cp4.rotation.x=Math.PI/2;
+[cp1,cp2,cp3,cp4].forEach(m=>{m.castShadow=true; comp.add(m);}); comp.visible=false; scene.add(comp);
+function compactorPath(B,q){ // serpentine over the interior
+  const x0=B.x0+T+0.35,x1=B.x1-T-0.35,z0=B.z0+T+0.3,z1=B.z1-T-0.3; const n=Math.max(2,Math.round((z1-z0)/0.42)+1);
+  const seg=q*n; const i=Math.min(n-1,Math.floor(seg)); const f=seg-i; const z=z0+(z1-z0)*i/(n-1); const dir=i%2?-1:1;
+  return {x:dir>0?x0+(x1-x0)*f:x1-(x1-x0)*f, z, dir};
+}
+// slabs + edge formwork + slab bars + EP2 + pedestal starters
+const sSlab=growBox(SB.x1-SB.x0,SB.top-SB.h,SB.z1-SB.z0,mSlab,(SB.x0+SB.x1)/2,SB.h,(SB.z0+SB.z1)/2);
+const cSlab=growBox(CB.x1-CB.x0,CB.top-CB.h,CB.z1-CB.z0,mSlab,(CB.x0+CB.x1)/2,CB.h,(CB.z0+CB.z1)/2);
+const slabForm=rectPanels(SB.x0,SB.z0,SB.x1,SB.z1,SB.h-0.05,SB.top-SB.h+0.1,mFormSlab,true).concat(rectPanels(CB.x0,CB.z0,CB.x1,CB.z1,CB.h-0.05,CB.top-CB.h+0.1,mFormSlab,true,[0]));
+let sy=[]; sy=sy.concat(mat2(SB.x0+0.05,SB.x1-0.05,SB.z0+0.05,SB.z1-0.05,SB.h+0.06,0.15),mat2(SB.x0+0.05,SB.x1-0.05,SB.z0+0.05,SB.z1-0.05,SB.top-0.07,0.15),
+  mat2(CB.x0+0.05,CB.x1-0.05,CB.z0+0.05,CB.z1-0.05,CB.h+0.06,0.15),mat2(CB.x0+0.05,CB.x1-0.05,CB.z0+0.05,CB.z1-0.05,CB.top-0.07,0.15));
+// wall bars bent into slab
+function bends(B,top){const s=[]; const cx=(B.x0+B.x1)/2,cz=(B.z0+B.z1)/2; for(const ins of [0.05,0.15]) perimPts(B,ins,0.2).pts.forEach(p=>{const dx=cx-p[0],dz=cz-p[1]; let ux=0,uz=0;
+  if(Math.abs(p[0]-B.x0)<0.2||Math.abs(p[0]-B.x1)<0.2) ux=Math.sign(dx); else uz=Math.sign(dz); if(Math.abs(p[1]-B.z0)<0.2||Math.abs(p[1]-B.z1)<0.2) uz=Math.sign(dz);
+  s.push([p[0],top,p[1],p[0]+ux*0.3,top,p[1]+uz*0.3]);}); return s;}
+sy=sy.concat(bends(SB,SB.h+0.38),bends(CB,CB.h+0.32));
+const slabYBars=bars(sy,0.008,mY);
+const brc=bars(mat2(SB.x0+0.08,SB.x1-0.08,SB.z0+0.08,SB.z1-0.08,SB.top-0.04,0.2).concat(mat2(CB.x0+0.08,CB.x1-0.08,CB.z0+0.08,CB.z1-0.08,CB.top-0.04,0.2)),0.004,mBRC);
+// pedestals (D&G 500 along × 400 across) – u from A-end (x=0.3), v from LINE-1 face (z=3.42)
+const PEDS=[[302.5,250],[2727.5,250],[302.5,2190],[2727.5,2190]].map(([u,v])=>[0.3+u/1000,3.42-v/1000]);
+let ps=[]; PEDS.forEach(([x,z])=>{for(const dx of [-0.19,0,0.19]) for(const dz of [-0.14,0.14]) ps.push([x+dx,SB.h+0.08,z+dz,x+dx,2.72,z+dz]); for(const dz of [0]) for(const dx of [-0.19,0.19]) ps.push([x+dx,SB.h+0.08,z,x+dx,2.72,z]);});
+const pedStart=bars(ps,0.009,mY);
+let tie=[]; PEDS.forEach(([x,z])=>{for(let y=2.06;y<2.72;y+=0.13){const a=0.21,b=0.16; tie.push([x-a,y,z-b,x+a,y,z-b],[x+a,y,z-b,x+a,y,z+b],[x+a,y,z+b,x-a,y,z+b],[x-a,y,z+b,x-a,y,z-b]);}});
+const pedTies=bars(tie,0.005,mY);
+const EP2=[[1770,775,20],[3413,720,0],[4811,753,-18]].map(([u,v,a])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(0.98,0.016,0.4),mSteel); m.position.set(0.3+u/1000,SB.top-0.008+0.001,3.42-v/1000); m.rotation.y=a*Math.PI/180; m.castShadow=true; m.visible=false; scene.add(m); return m;});
+const peds=PEDS.map(([x,z])=>growBox(0.5,0.755,0.4,mPed,x,SB.top,z));
+const pedForm=[]; PEDS.forEach(([x,z])=>pedForm.push(...rectPanels(x-0.25,z-0.2,x+0.25,z+0.2,SB.top,0.8,mFormPed,true)));
+const EP1=PEDS.map(([x,z])=>{const m=growBox(0.55,0.02,0.45,mSteel,x,2.755,z); m.visible=false; return m;});
+const caps=PEDS.map(([x,z])=>{const m=growBox(0.5,0.025,0.4,mCap,x,2.775,z); m.visible=false; return m;});
+const legs=PEDS.map(([x,z])=>{const g2=new THREE.Group(); const f=0.203,tf=0.011,tw=0.007,H=0.75;
+  [[0,-(f/2-tf/2),f,tf],[0,(f/2-tf/2),f,tf],[0,0,tw,f-2*tf]].forEach(([dx,dz,w,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,d),mLeg); m.position.set(dx,H/2,dz); m.castShadow=true; g2.add(m);});
+  [[0,0.152,0.012,0.095],[0,-0.152,0.012,0.095],[0.0505,0,0.093,0.012],[-0.0505,0,0.093,0.012]].forEach(([dx,dz,w,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,0.2,d),mLeg); m.position.set(dx,0.1,dz); g2.add(m);});
+  g2.position.set(x,2.8,z); g2.visible=false; scene.add(g2); return g2;});
+
+// ---------- floating dimensions (shown on the finished foundation) ----------
+const labels=[]; function scaleLabels(){const a=camera.aspect||1; const k=Math.min(1,a*1.05); labels.forEach(sp=>{const h=sp.userData.h*k; sp.scale.set(h*sp.userData.r,h,1);});}
+const dimG=new THREE.Group(); dimG.visible=false; scene.add(dimG);
+const dMat=new THREE.LineBasicMaterial({color:0x0b3d91,depthTest:false,transparent:true});
+function txt(str,pos,h=0.025,col='#0b3d91'){const c=document.createElement('canvas'); const x=c.getContext('2d'); const fs=52; const F=`600 ${fs}px -apple-system,Segoe UI,Roboto,sans-serif`; x.font=F;
+  const w=Math.ceil(x.measureText(str).width)+36; c.width=w; c.height=fs+28; const y=c.getContext('2d'); y.font=F;
+  y.fillStyle='rgba(255,255,255,0.92)'; y.strokeStyle=col; y.lineWidth=3; const r=14; y.beginPath(); y.moveTo(r,2); y.lineTo(w-r,2); y.quadraticCurveTo(w-2,2,w-2,r); y.lineTo(w-2,c.height-r); y.quadraticCurveTo(w-2,c.height-2,w-r,c.height-2); y.lineTo(r,c.height-2); y.quadraticCurveTo(2,c.height-2,2,c.height-r); y.lineTo(2,r); y.quadraticCurveTo(2,2,r,2); y.fill(); y.stroke();
+  y.fillStyle=col; y.textBaseline='middle'; y.fillText(str,18,c.height/2+2);
+  const tex=new THREE.CanvasTexture(c); tex.minFilter=THREE.LinearFilter; const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true,sizeAttenuation:false}));
+  sp.userData={h,r:c.width/c.height}; sp.scale.set(h*c.width/c.height,h,1); labels.push(sp); sp.position.set(...pos); sp.renderOrder=1000; dimG.add(sp); return sp;}
+function dim(a,b,label,off=[0,0.16,0],tick=[0,0.07,0]){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),Tk=new THREE.Vector3(...tick);
+  const pts=[A,B,A.clone().add(Tk),A.clone().sub(Tk),B.clone().add(Tk),B.clone().sub(Tk)];
+  const g=new THREE.BufferGeometry().setFromPoints(pts); const l=new THREE.LineSegments(g,dMat); l.renderOrder=999; dimG.add(l);
+  const m=A.clone().add(B).multiplyScalar(0.5).add(new THREE.Vector3(...off)); txt(label,[m.x,m.y,m.z]);}
+// raft
+dim([0,0.02,7.8],[6.6,0.02,7.8],'6600 raft');
+dim([-0.4,0.02,0],[-0.4,0.02,4.4],'4400',[-0.05,0.16,0]);
+dim([6.15,0.02,4.4],[6.15,0.02,6.9],'2500',[0.6,0.05,0.6]);
+dim([3.3,0.02,7.3],[5.8,0.02,7.3],'2500 crusher raft'); dim([5.8,0.02,7.3],[6.6,0.02,7.3],'800',[0.05,0.16,0]);
+dim([-0.4,-0.4,4.75],[-0.4,0,4.75],'400 raft',[-0.55,0,0],[0.07,0,0]);
+// screen block
+dim([0.3,2.03,3.62],[6.3,2.03,3.62],'6000 screen block',[0,0.18,0]);
+dim([0.08,2.03,0.98],[0.08,2.03,3.42],'2440',[-0.35,0.5,-0.7]);
+dim([6.8,0,1.0],[6.8,1.5,1.0],'1500 compacted crusher run',[1.05,0,0],[0.07,0,0]);
+dim([6.8,1.5,1.0],[6.8,2.0,1.0],'500 RC slab → +2000',[0.95,0.05,0],[0.07,0,0]);
+dim([0.3,1.2,3.7],[0.5,1.2,3.7],'200 wall',[0.05,0.15,0]);
+// pedestals
+dim([0.05,2.0,3.17],[0.05,2.8,3.17],'pedestal 500×400 → +2800',[-0.85,-0.15,0.35],[0.07,0,0]);
+dim([0.6025,3.0,3.17],[0.6025,3.0,1.23],'1940 c/c',[0,0.16,0]);
+dim([0.6025,3.0,3.6],[3.0275,3.0,3.6],'2425 c/c',[0,0.16,0]);
+// crusher block
+dim([3.475,0.78,5.85],[5.625,0.78,5.85],'2150 crusher block');
+dim([5.98,0.78,3.42],[5.98,0.78,5.5],'2080',[0.32,0.1,0]);
+dim([3.1,0,5.62],[3.1,0.375,5.62],'375 crusher run',[-0.75,0,0],[0.07,0,0]);
+dim([3.1,0.375,5.62],[3.1,0.75,5.62],'375 RC slab → +750',[-0.8,0.04,0],[0.07,0,0]);
+let dimsOn=true;
+
+// ---------- timeline ----------
+const P=[];
+function ph(t0,t1,title,desc,fn){P.push({t0,t1,title,desc,fn});}
+let t=0;
+ph(0,2,'Site set out','Common raft footprint: 6600 × 4400 with a 2500 × 2500 extension for the crusher block, 800 from the end. Raft top = D&G datum ±0.00.',p=>{});
+ph(2,5,'Raft formwork','Timber edge forms set around the L-shaped raft, 400 deep.',p=>formState(raftForms,mFormRaft,p,0));
+ph(5,9,'Raft reinforcement + wall starters','Bottom and top Y-bar mats both ways; starter bars cast in for every wall of both blocks.',p=>{reveal(raftBars,p*1.4); reveal(starterBars,(p-0.45)/0.55);});
+ph(9,13,'Pour raft','400 mm raft poured and vibrated across the whole footprint.',p=>grow(raft,p));
+ph(13,15,'Strip raft formwork','Edge forms struck after curing.',p=>formState(raftForms,mFormRaft,1,p));
+ph(15,18,'Screen block wall reinforcement','Y-bars both faces of the 200 mm walls, lapped on the starters, left projecting above +1500 for the top slab.',p=>reveal(sWallBars,p));
+ph(18,21,'Screen block wall formwork','Inner and outer wall forms to +1500.',p=>formState(sWallForm,mFormWall,p,0));
+ph(21,25,'Pour screen block walls','200 mm walls poured to +1500 around a 6000 × 2440 footprint.',p=>sWalls.forEach(m=>grow(m,p)));
+ph(25,27,'Strip wall formwork','Forms struck – the open box is ready for filling once cured.',p=>formState(sWallForm,mFormWall,1,p));
+ph(27,30,'Crusher block walls','Same 200 mm wall design, 2080 × 2150, cast against the screen block face. Reinforce and form to +375.',p=>{reveal(cWallBars,p*1.5); formState(cWallForm,mFormCw,(p-0.35)/0.65,0);});
+ph(30,32,'Pour crusher block walls','Crusher block walls poured to +375.',p=>cWalls.forEach(m=>grow(m,p)));
+ph(32,33.5,'Strip crusher wall formwork','',p=>formState(cWallForm,mFormCw,1,p));
+const FILL0=33.5, LT=2.5;
+for(let i=0;i<8;i++) ph(FILL0+i*LT,FILL0+(i+1)*LT,`Crusher run – screen block layer ${i+1} of 8`,'Placed loose (~245) and compacted with a plate compactor to ~190 per layer, up to +1500. Light compactor within 500 of the walls.',p=>{});
+const CF0=FILL0+8*LT;
+for(let i=0;i<2;i++) ph(CF0+i*LT,CF0+(i+1)*LT,`Crusher run – crusher block layer ${i+1} of 2`,'Bottom half of the crusher block filled and compacted to +375.',p=>{});
+const S0=CF0+2*LT;
+ph(S0,S0+2.5,'Top slab edge formwork','Outside forms only – the compacted fill is the base. Screen slab +1500 → +2000, crusher slab +375 → +750.',p=>formState(slabForm,mFormSlab,p,0));
+ph(S0+2.5,S0+7.5,'Top slab steel: Y-bar mats, BRC, starters, EP2','Bottom & top Y-bar mats, wall bars bent into the slab, BRC mesh, pedestal starter bars and the 3 Conveyor-10 plates (EP2) set flush with the top.',p=>{reveal(slabYBars,p*1.6); reveal(brc,(p-0.4)/0.35); reveal(pedStart,(p-0.6)/0.25); EP2.forEach((m,i)=>m.visible=p>0.82+i*0.05);});
+ph(S0+7.5,S0+11.5,'Pour top slabs','500 mm screen slab and 375 mm crusher slab poured over the wall tops – one monolithic cap each.',p=>{grow(sSlab,p); grow(cSlab,p);});
+ph(S0+11.5,S0+13.5,'Strip slab formwork','',p=>formState(slabForm,mFormSlab,1,p));
+const PD=S0+13.5;
+ph(PD,PD+3,'Pedestal cages + formwork','Four D&G pedestals 500 × 400: ties on the cast-in starters, then forms to +2755.',p=>{reveal(pedTies,p*1.6); formState(pedForm,mFormPed,(p-0.45)/0.55,0);});
+ph(PD+3,PD+6,'Pour pedestals','Pedestals poured to +2755.',p=>peds.forEach(m=>grow(m,p)));
+ph(PD+6,PD+8.5,'EP1 plates, strip forms','EP1 550 × 450 × 20 bedded on each pedestal (top +2775); pedestal forms struck.',p=>{formState(pedForm,mFormPed,1,p); EP1.forEach((m,i)=>{m.visible=p>0.15+i*0.1;});});
+ph(PD+8.5,PD+12,'Cap plates + tower legs','Existing cap plates (tower legs already welded) placed on EP1 and welded all round – top of cap +2800, legs stiffened with PL18.',p=>{caps.forEach((m,i)=>m.visible=p>0.1+i*0.08); legs.forEach((m,i)=>{m.visible=p>0.45+i*0.1; m.scale.y=Math.max(0.001,ease((p-0.45-i*0.1)/0.25));});});
+ph(PD+12,PD+22,'Finished foundation','Screen block (+2000, pedestals to +2800) and crusher block (+750) on the common raft. Toggle X-ray to see the compacted crusher run and steel inside.',p=>{});
+const TOTAL=P[P.length-1].t1;
+
+function resetAll(){
+  [[raftForms,mFormRaft],[sWallForm,mFormWall],[cWallForm,mFormCw],[slabForm,mFormSlab],[pedForm,mFormPed]].forEach(([l,m])=>formState(l,m,0,0));
+  [raftBars,starterBars,sWallBars,cWallBars,slabYBars,brc,pedStart,pedTies].forEach(b=>reveal(b,0));
+  [raft,...sWalls,...cWalls,sSlab,cSlab,...peds].forEach(m=>grow(m,0));
+  [...EP2,...EP1,...caps,...legs].forEach(m=>m.visible=false);
+}
+function setTime(tt){
+  t=Math.max(0,Math.min(TOTAL,tt));
+  resetAll();
+  for(const q of P){ if(t<q.t0) continue; const p=(t-q.t0)/(q.t1-q.t0); q.fn(Math.max(0,Math.min(1,p)));}
+  // fill layers + compactor
+  comp.visible=false;
+  const doLayers=(arr,B,t0)=>arr.forEach((m,i)=>{const s=t0+i*LT, p=(t-s)/LT;
+    if(p<=0){m.visible=false;return;} m.visible=true; let h;
+    if(p<0.22){h=TL*ease(p/0.22);} else if(p<1){const q=(p-0.22)/0.78; h=TL-(TL-TC)*ease(q);
+      const cp=compactorPath(B,q); comp.visible=true; comp.position.set(cp.x,i*TC+h+0.004*Math.sin(t*90),cp.z); comp.rotation.y=cp.dir>0?Math.PI:0;} else h=TC;
+    m.scale.y=Math.max(0.001,h);});
+  doLayers(sFill,SB,FILL0); doLayers(cFill,CB,CF0);
+  // caption
+  let cur=P[0],idx=0; P.forEach((q,i)=>{if(t>=q.t0) {cur=q; idx=i;}});
+  document.getElementById('capn').textContent=`Step ${idx+1} of ${P.length}`;
+  document.getElementById('capt').textContent=cur.title; document.getElementById('capd').textContent=cur.desc;
+  scrub.value=Math.round(t/TOTAL*1000); document.getElementById('tl').textContent=`${t.toFixed(0)} / ${TOTAL.toFixed(0)} s`;
+  stepSel.value=idx;
+  dimG.visible=dimsOn&&t>=P[P.length-1].t0;
+  if(steelOff) [raftBars,starterBars,sWallBars,cWallBars,slabYBars,brc,pedStart,pedTies].forEach(b=>b.im.visible=false);
+}
+
+// ---------- UI ----------
+const scrub=document.getElementById('scrub'), playB=document.getElementById('play'), stepSel=document.getElementById('steps');
+P.forEach((q,i)=>{const o=document.createElement('option'); o.value=i; o.textContent=`${i+1}. ${q.title}`; stepSel.appendChild(o);});
+let playing=false, speed=1;
+function setPlay(v){playing=v; playB.textContent=v?'⏸ Pause':'▶ Play'; if(v&&t>=TOTAL) setTime(0);}
+playB.onclick=()=>setPlay(!playing);
+scrub.oninput=()=>{setPlay(false); setTime(scrub.value/1000*TOTAL);};
+document.getElementById('speed').onchange=e=>speed=parseFloat(e.target.value);
+stepSel.onchange=()=>{setPlay(false); setTime(P[+stepSel.value].t1-0.001);};
+function curIdx(){let k=0; P.forEach((q,i)=>{if(t>=q.t0) k=i;}); return k;}
+document.getElementById('next').onclick=()=>{setPlay(false); const k=curIdx(); const target=(t<P[k].t1-0.01)?P[k].t1-0.001:P[Math.min(P.length-1,k+1)].t1-0.001; setTime(target);};
+document.getElementById('prev').onclick=()=>{setPlay(false); const k=curIdx(); setTime(k>0?P[k-1].t1-0.001:0);};
+document.getElementById('reset').onclick=resetView;
+let steelOff=false; const sb=document.getElementById('steel');
+sb.onclick=()=>{steelOff=!steelOff; sb.classList.toggle('on',steelOff); sb.textContent=steelOff?'Show steel':'Hide steel'; setTime(t);};
+const db=document.getElementById('dims'); db.onclick=()=>{dimsOn=!dimsOn; db.classList.toggle('on',dimsOn); setTime(t);};
+let xray=false; const xb=document.getElementById('xray');
+xb.onclick=()=>{xray=!xray; xb.classList.toggle('on',xray); concreteMats.forEach(m=>{m.transparent=xray; m.opacity=xray?0.22:1; m.depthWrite=!xray; m.needsUpdate=true;});
+  [raft,...sWalls,...cWalls,sSlab,cSlab,...peds].forEach(m=>{m.castShadow=!xray;});};
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); if(typeof scaleLabels==='function') scaleLabels();}
+window.addEventListener('resize',resize); resize(); resetView();
+let last=performance.now();
+function loop(now){const dt=Math.min(0.1,(now-last)/1000); last=now;
+  if(playing){setTime(t+dt*speed); if(t>=TOTAL) setPlay(false);}
+  else if(comp.visible){comp.position.y+=0;}
+  controls.autoRotate=playing&&t>P[P.length-1].t0; controls.autoRotateSpeed=1.2;
+  controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop);}
+setTime(0); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
