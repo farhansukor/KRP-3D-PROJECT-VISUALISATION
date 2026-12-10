@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>RCS120Ai-3 Screen & Crusher Block – Construction Sequence</title>
+<title>RCS120Ai-3 Screen Table &amp; Crusher Block – Construction Sequence</title>
 <style>
   :root{--ink:#1d2433;--muted:#5b6474;--line:#d9dde4;--acc:#1f3a63;--bg:#f3f4f6}
   *{box-sizing:border-box}
@@ -33,8 +33,8 @@
 </head>
 <body>
 <header>
-  <h1>RCS120Ai-3 screen block &amp; crusher block – construction sequence</h1>
-  <p>Raft 400 · 200 mm walls · compacted crusher run · reinforced top slab · D&amp;G pedestals. Drag to rotate, pinch to zoom.</p>
+  <h1>RCS120Ai-3 screen table &amp; crusher block – construction sequence</h1>
+  <p>Raft 400 · 4 × 600 + 2 × 450 columns · 300 slab with concealed beams · D&amp;G pedestals · crusher block half-filled. Drag to rotate, pinch to zoom.</p>
 </header>
 <div id="stage">
   <div id="cap"><div class="n" id="capn"></div><div class="t" id="capt"></div><div class="d" id="capd"></div></div>
@@ -42,8 +42,10 @@
     <div><i style="background:#bdb9b0"></i>Concrete</div>
     <div><i style="background:#c99a5b"></i>Formwork</div>
     <div><i style="background:#c0392b"></i>Y-bar</div>
+    <div><i style="background:#8e44ad"></i>Concealed beam bars</div>
     <div><i style="background:#e0a33a"></i>BRC mesh</div>
     <div><i style="background:#b59a74"></i>Crusher run</div>
+    <div><i style="background:#5f6b78"></i>Props (falsework)</div>
     <div><i style="background:#3d5a80"></i>Steel plates</div>
   </div>
 </div>
@@ -91,12 +93,13 @@ const concreteMats=[];
 function concMat(c){const m=new THREE.MeshStandardMaterial({color:c,roughness:0.92,metalness:0}); concreteMats.push(m); return m;}
 const mRaft=concMat(0xb4b0a7), mWall=concMat(0xc4c0b7), mSlab=concMat(0xbdb9b0), mPed=concMat(0xaeaaa1);
 const mY=new THREE.MeshStandardMaterial({color:0xc0392b,roughness:0.6,metalness:0.3});
+const mBeam=new THREE.MeshStandardMaterial({color:0x8e44ad,roughness:0.6,metalness:0.3});
 const mBRC=new THREE.MeshStandardMaterial({color:0xe0a33a,roughness:0.6,metalness:0.3});
 const mSteel=new THREE.MeshStandardMaterial({color:0x3d5a80,roughness:0.45,metalness:0.55});
 const mCap=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:0.5,metalness:0.5});
 const mLeg=new THREE.MeshStandardMaterial({color:0x6c7a89,roughness:0.5,metalness:0.5});
 function formMat(){return new THREE.MeshStandardMaterial({color:0xc99a5b,roughness:0.85,transparent:true,opacity:1});}
-const mFormRaft=formMat(), mFormWall=formMat(), mFormCw=formMat(), mFormSlab=formMat(), mFormPed=formMat();
+const mFormRaft=formMat(), mFormWall=formMat(), mFormCw=formMat(), mFormSlab=formMat(), mFormPed=formMat(), mFormCol=formMat();
 // gravel texture
 const gc=document.createElement('canvas'); gc.width=gc.height=256; const g=gc.getContext('2d');
 g.fillStyle='#b59a74'; g.fillRect(0,0,256,256);
@@ -144,7 +147,7 @@ function grow(m,p,hidden0=true){m.scale.y=Math.max(0.0001,ease(p)); m.visible=!(
 
 // ---------- geometry (m) ----------  X along (A-end of screen at x=0.3), Z across (screen LINE-1 face z=3.42, crusher side +Z)
 const RAFT=[[0,0],[6.6,0],[6.6,4.4],[5.8,4.4],[5.8,6.9],[3.3,6.9],[3.3,4.4],[0,4.4]];
-const SB={x0:0.3,x1:6.3,z0:0.98,z1:3.42,h:1.5,top:2.0};      // screen block
+const SB={x0:0.3,x1:6.3,z0:0.98,z1:3.42,sof:1.7,top:2.0};    // screen table slab (soffit +1700, top +2000)
 const CB={x0:3.475,x1:5.625,z0:3.42,z1:5.50,h:0.375,top:0.75}; // crusher block (abuts screen LINE-1 face)
 const T=0.2;
 // raft
@@ -161,51 +164,82 @@ let rs=[]; for(const y of [-0.34,-0.07]){rs=rs.concat(mat2(0.05,6.55,0.05,4.35,y
 const raftBars=bars(rs,0.008,mY);
 function perimPts(b,inset,sp){const x0=b.x0+inset,x1=b.x1-inset,z0=b.z0+inset,z1=b.z1-inset,pts=[]; const L=[[x0,z0,x1,z0],[x1,z0,x1,z1],[x1,z1,x0,z1],[x0,z1,x0,z0]];
   L.forEach(l=>{const len=Math.hypot(l[2]-l[0],l[3]-l[1]); const n=Math.max(1,Math.round(len/sp)); for(let i=0;i<n;i++){const t=i/n; pts.push([l[0]+(l[2]-l[0])*t,l[1]+(l[3]-l[1])*t]);}}); return {pts,L};}
-let st=[]; for(const B of [SB,CB]) for(const ins of [0.05,0.15]) perimPts(B,ins,0.2).pts.forEach(p=>st.push([p[0],-0.3,p[1],p[0],0.6,p[1]]));
-const starterBars=bars(st,0.008,mY);
-// walls
+// ---------- columns ----------
+const COLS=[ // [x, z, size, label]
+  [0.60,1.28,0.6],[3.0275,1.28,0.6],[0.60,3.12,0.6],[3.0275,3.12,0.6], // 600x600 under the 4 screen pedestals
+  [6.075,1.205,0.45],[6.075,3.195,0.45]];                              // 450x450 at the far end
+const mCol=concMat(0xb9b5ac);
+const cols=COLS.map(([x,z,s])=>growBox(s,SB.sof,s,mCol,x,0,z));
+// starter bars: column starters + crusher wall starters
+let st=[];
+function colBarPts(x,z,s){const c=s/2-0.05, n=s>0.5?4:3, pts=[]; for(let i=0;i<n;i++){const f=-c+2*c*i/(n-1); pts.push([x+f,z-c],[x+f,z+c]); if(i>0&&i<n-1) pts.push([x-c,z+f],[x+c,z+f]);} return pts;}
+COLS.forEach(([x,z,s])=>colBarPts(x,z,s).forEach(p=>st.push([p[0],-0.3,p[1],p[0],0.6,p[1]])));
+for(const ins of [0.05,0.15]) perimPts(CB,ins,0.2).pts.forEach(p=>st.push([p[0],-0.3,p[1],p[0],0.6,p[1]]));
+const starterBars=bars(st,0.009,mY);
+// column cages: main bars to slab top level, links @150
+let cb=[], cl=[];
+COLS.forEach(([x,z,s])=>{colBarPts(x,z,s).forEach(p=>cb.push([p[0],0.45,p[1],p[0],SB.top-0.06,p[1]]));
+  const c=s/2-0.04; for(let y=0.1;y<SB.sof;y+=0.15) cl.push([x-c,y,z-c,x+c,y,z-c],[x+c,y,z-c,x+c,y,z+c],[x+c,y,z+c,x-c,y,z+c],[x-c,y,z+c,x-c,y,z-c]);});
+const colBars=bars(cb,0.01,mY), colLinks=bars(cl,0.005,mY);
+const colForm=[]; COLS.forEach(([x,z,s])=>colForm.push(...rectPanels(x-s/2,z-s/2,x+s/2,z+s/2,0,SB.sof,mFormCol,true)));
+
+// ---------- crusher block (unchanged: 200 walls, half filled) ----------
 function wallsOf(B,mat){const out=[]; const h=B.h;
   out.push(growBox(B.x1-B.x0,h,T,mat,(B.x0+B.x1)/2,0,B.z0+T/2)); out.push(growBox(B.x1-B.x0,h,T,mat,(B.x0+B.x1)/2,0,B.z1-T/2));
   out.push(growBox(T,h,B.z1-B.z0-2*T,mat,B.x0+T/2,0,(B.z0+B.z1)/2)); out.push(growBox(T,h,B.z1-B.z0-2*T,mat,B.x1-T/2,0,(B.z0+B.z1)/2)); return out;}
-const sWalls=wallsOf(SB,mWall), cWalls=wallsOf(CB,mWall);
+const cWalls=wallsOf(CB,mWall);
 function wallBars(B,top){const s=[]; for(const ins of [0.05,0.15]){const pp=perimPts(B,ins,0.2); pp.pts.forEach(p=>s.push([p[0],0.55,p[1],p[0],top,p[1]]));
     for(let y=0.1;y<B.h;y+=0.2) pp.L.forEach(l=>s.push([l[0],y,l[1],l[2],y,l[3]]));} return s;}
-const sWallBars=bars(wallBars(SB,SB.h+0.38),0.008,mY), cWallBars=bars(wallBars(CB,CB.h+0.32),0.008,mY);
-const sWallForm=rectPanels(SB.x0,SB.z0,SB.x1,SB.z1,0,SB.h+0.05,mFormWall,true).concat(rectPanels(SB.x0+T,SB.z0+T,SB.x1-T,SB.z1-T,0,SB.h+0.05,mFormWall,false));
-const cWallForm=rectPanels(CB.x0,CB.z0,CB.x1,CB.z1,0,CB.h+0.05,mFormCw,true,[0]).concat(rectPanels(CB.x0+T,CB.z0+T,CB.x1-T,CB.z1-T,0,CB.h+0.05,mFormCw,false));
-// fill layers
+const cWallBars=bars(wallBars(CB,CB.h+0.32),0.008,mY);
+const cWallForm=rectPanels(CB.x0,CB.z0,CB.x1,CB.z1,0,CB.h+0.05,mFormCw,true).concat(rectPanels(CB.x0+T,CB.z0+T,CB.x1-T,CB.z1-T,0,CB.h+0.05,mFormCw,false));
 const TC=0.1875, TL=0.245;
 function fillLayers(B,n){const arr=[]; const w=B.x1-B.x0-2*T, d=B.z1-B.z0-2*T; for(let i=0;i<n;i++){const geo=new THREE.BoxGeometry(w,1,d); geo.translate(0,0.5,0);
   const m=new THREE.Mesh(geo,mFill); m.position.set((B.x0+B.x1)/2,i*TC,(B.z0+B.z1)/2); m.receiveShadow=true; m.visible=false; scene.add(m); arr.push(m);} return arr;}
-const sFill=fillLayers(SB,8), cFill=fillLayers(CB,2);
-// plate compactor
+const cFill=fillLayers(CB,2);
 const comp=new THREE.Group();
 const cp1=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.05,0.45),new THREE.MeshStandardMaterial({color:0x2e3238,metalness:0.4,roughness:0.6})); cp1.position.y=0.025;
 const cp2=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.26,0.3),new THREE.MeshStandardMaterial({color:0xe8a33d,roughness:0.6})); cp2.position.set(-0.03,0.18,0);
 const cp3=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,0.9,6),new THREE.MeshStandardMaterial({color:0x2e3238})); cp3.position.set(-0.45,0.45,0); cp3.rotation.z=Math.PI/3.2;
 const cp4=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,0.36,6),new THREE.MeshStandardMaterial({color:0x2e3238})); cp4.position.set(-0.83,0.69,0); cp4.rotation.x=Math.PI/2;
 [cp1,cp2,cp3,cp4].forEach(m=>{m.castShadow=true; comp.add(m);}); comp.visible=false; scene.add(comp);
-function compactorPath(B,q){ // serpentine over the interior
-  const x0=B.x0+T+0.35,x1=B.x1-T-0.35,z0=B.z0+T+0.3,z1=B.z1-T-0.3; const n=Math.max(2,Math.round((z1-z0)/0.42)+1);
+function compactorPath(B,q){const x0=B.x0+T+0.35,x1=B.x1-T-0.35,z0=B.z0+T+0.3,z1=B.z1-T-0.3; const n=Math.max(2,Math.round((z1-z0)/0.42)+1);
   const seg=q*n; const i=Math.min(n-1,Math.floor(seg)); const f=seg-i; const z=z0+(z1-z0)*i/(n-1); const dir=i%2?-1:1;
-  return {x:dir>0?x0+(x1-x0)*f:x1-(x1-x0)*f, z, dir};
-}
-// slabs + edge formwork + slab bars + EP2 + pedestal starters
-const sSlab=growBox(SB.x1-SB.x0,SB.top-SB.h,SB.z1-SB.z0,mSlab,(SB.x0+SB.x1)/2,SB.h,(SB.z0+SB.z1)/2);
+  return {x:dir>0?x0+(x1-x0)*f:x1-(x1-x0)*f, z, dir};}
 const cSlab=growBox(CB.x1-CB.x0,CB.top-CB.h,CB.z1-CB.z0,mSlab,(CB.x0+CB.x1)/2,CB.h,(CB.z0+CB.z1)/2);
-const slabForm=rectPanels(SB.x0,SB.z0,SB.x1,SB.z1,SB.h-0.05,SB.top-SB.h+0.1,mFormSlab,true).concat(rectPanels(CB.x0,CB.z0,CB.x1,CB.z1,CB.h-0.05,CB.top-CB.h+0.1,mFormSlab,true,[0]));
-let sy=[]; sy=sy.concat(mat2(SB.x0+0.05,SB.x1-0.05,SB.z0+0.05,SB.z1-0.05,SB.h+0.06,0.15),mat2(SB.x0+0.05,SB.x1-0.05,SB.z0+0.05,SB.z1-0.05,SB.top-0.07,0.15),
-  mat2(CB.x0+0.05,CB.x1-0.05,CB.z0+0.05,CB.z1-0.05,CB.h+0.06,0.15),mat2(CB.x0+0.05,CB.x1-0.05,CB.z0+0.05,CB.z1-0.05,CB.top-0.07,0.15));
-// wall bars bent into slab
+const cSlabForm=rectPanels(CB.x0,CB.z0,CB.x1,CB.z1,CB.h-0.05,CB.top-CB.h+0.1,mFormSlab,true,[0]);
 function bends(B,top){const s=[]; const cx=(B.x0+B.x1)/2,cz=(B.z0+B.z1)/2; for(const ins of [0.05,0.15]) perimPts(B,ins,0.2).pts.forEach(p=>{const dx=cx-p[0],dz=cz-p[1]; let ux=0,uz=0;
   if(Math.abs(p[0]-B.x0)<0.2||Math.abs(p[0]-B.x1)<0.2) ux=Math.sign(dx); else uz=Math.sign(dz); if(Math.abs(p[1]-B.z0)<0.2||Math.abs(p[1]-B.z1)<0.2) uz=Math.sign(dz);
   s.push([p[0],top,p[1],p[0]+ux*0.3,top,p[1]+uz*0.3]);}); return s;}
-sy=sy.concat(bends(SB,SB.h+0.38),bends(CB,CB.h+0.32));
-const slabYBars=bars(sy,0.008,mY);
-const brc=bars(mat2(SB.x0+0.08,SB.x1-0.08,SB.z0+0.08,SB.z1-0.08,SB.top-0.04,0.2).concat(mat2(CB.x0+0.08,CB.x1-0.08,CB.z0+0.08,CB.z1-0.08,CB.top-0.04,0.2)),0.004,mBRC);
-// pedestals (D&G 500 along × 400 across) – u from A-end (x=0.3), v from LINE-1 face (z=3.42)
+const cSlabBars=bars(mat2(CB.x0+0.05,CB.x1-0.05,CB.z0+0.05,CB.z1-0.05,CB.h+0.06,0.15).concat(mat2(CB.x0+0.05,CB.x1-0.05,CB.z0+0.05,CB.z1-0.05,CB.top-0.07,0.15),bends(CB,CB.h+0.32)),0.008,mY);
+
+// ---------- falsework under the screen slab ----------
+const mProp=new THREE.MeshStandardMaterial({color:0x5f6b78,roughness:0.5,metalness:0.6,transparent:true,opacity:1});
+const mPly=new THREE.MeshStandardMaterial({color:0xc99a5b,roughness:0.85,transparent:true,opacity:1});
+const deck=new THREE.Mesh(new THREE.BoxGeometry(SB.x1-SB.x0,0.018,SB.z1-SB.z0),mPly); deck.position.set((SB.x0+SB.x1)/2,SB.sof-0.009,(SB.z0+SB.z1)/2); deck.receiveShadow=true; scene.add(deck);
+let pr=[], bearers=[];
+const inCol=(x,z)=>COLS.some(([cx,cz,s])=>Math.abs(x-cx)<s/2+0.12&&Math.abs(z-cz)<s/2+0.12);
+for(let x=SB.x0+0.45;x<SB.x1-0.2;x+=0.75) for(let z=SB.z0+0.3;z<SB.z1-0.1;z+=0.6) if(!inCol(x,z)) pr.push([x,0,z,x,SB.sof-0.12,z]);
+const props=bars(pr,0.024,mProp);
+for(let z=SB.z0+0.3;z<SB.z1-0.1;z+=0.6) bearers.push([SB.x0+0.05,SB.sof-0.08,z,SB.x1-0.05,SB.sof-0.08,z]);
+const bearerB=bars(bearers,0.04,mPly);
+const sSlabForm=rectPanels(SB.x0,SB.z0,SB.x1,SB.z1,SB.sof-0.02,SB.top-SB.sof+0.08,mFormSlab,true);
+
+// ---------- screen slab steel: concealed beams + mats + BRC ----------
+// concealed beams: along X on the two column lines, across Z on the three column lines
+const BEAMS_X=[1.28,3.12], BEAMS_Z=[[0.60,0.6],[3.0275,0.6],[6.075,0.45]];
+let bm=[], stp=[]; const yb=SB.sof+0.045, yt=SB.top-0.05;
+BEAMS_X.forEach(z=>{for(const dz of [-0.24,-0.08,0.08,0.24]) for(const y of [yb,yt]) bm.push([SB.x0+0.04,y,z+dz,SB.x1-0.04,y,z+dz]);
+  for(let x=SB.x0+0.1;x<SB.x1-0.05;x+=0.15){const a=0.26; stp.push([x,yb-0.015,z-a,x,yb-0.015,z+a],[x,yb-0.015,z+a,x,yt+0.015,z+a],[x,yt+0.015,z+a,x,yt+0.015,z-a],[x,yt+0.015,z-a,x,yb-0.015,z-a]);}});
+BEAMS_Z.forEach(([x,w])=>{const h=w/2-0.06; for(const dx of [-h,-h/3,h/3,h]) for(const y of [yb+0.025,yt-0.025]) bm.push([x+dx,y,SB.z0+0.04,x+dx,y,SB.z1-0.04]);
+  for(let z=SB.z0+0.1;z<SB.z1-0.05;z+=0.15){const a=w/2-0.04; stp.push([x-a,yb-0.005,z,x+a,yb-0.005,z],[x+a,yb-0.005,z,x+a,yt+0.005,z],[x+a,yt+0.005,z,x-a,yt+0.005,z],[x-a,yt+0.005,z,x-a,yb-0.005,z]);}});
+const beamBars=bars(bm,0.011,mBeam), beamLinks=bars(stp,0.005,mBeam);
+const slabMats=bars(mat2(SB.x0+0.05,SB.x1-0.05,SB.z0+0.05,SB.z1-0.05,SB.sof+0.035,0.2).concat(mat2(SB.x0+0.05,SB.x1-0.05,SB.z0+0.05,SB.z1-0.05,SB.top-0.075,0.2)),0.008,mY);
+const brc=bars(mat2(SB.x0+0.08,SB.x1-0.08,SB.z0+0.08,SB.z1-0.08,SB.top-0.035,0.2).concat(mat2(CB.x0+0.08,CB.x1-0.08,CB.z0+0.08,CB.z1-0.08,CB.top-0.04,0.2)),0.004,mBRC);
+const sSlab=growBox(SB.x1-SB.x0,SB.top-SB.sof,SB.z1-SB.z0,mSlab,(SB.x0+SB.x1)/2,SB.sof,(SB.z0+SB.z1)/2);
+
+// ---------- pedestals, EP1/EP2, caps, legs ----------
 const PEDS=[[302.5,250],[2727.5,250],[302.5,2190],[2727.5,2190]].map(([u,v])=>[0.3+u/1000,3.42-v/1000]);
-let ps=[]; PEDS.forEach(([x,z])=>{for(const dx of [-0.19,0,0.19]) for(const dz of [-0.14,0.14]) ps.push([x+dx,SB.h+0.08,z+dz,x+dx,2.72,z+dz]); for(const dz of [0]) for(const dx of [-0.19,0.19]) ps.push([x+dx,SB.h+0.08,z,x+dx,2.72,z]);});
+let ps=[]; PEDS.forEach(([x,z])=>{for(const dx of [-0.19,0,0.19]) for(const dz of [-0.14,0.14]) ps.push([x+dx,SB.sof+0.06,z+dz,x+dx,2.72,z+dz]); for(const dx of [-0.19,0.19]) ps.push([x+dx,SB.sof+0.06,z,x+dx,2.72,z]);});
 const pedStart=bars(ps,0.009,mY);
 let tie=[]; PEDS.forEach(([x,z])=>{for(let y=2.06;y<2.72;y+=0.13){const a=0.21,b=0.16; tie.push([x-a,y,z-b,x+a,y,z-b],[x+a,y,z-b,x+a,y,z+b],[x+a,y,z+b,x-a,y,z+b],[x-a,y,z+b,x-a,y,z-b]);}});
 const pedTies=bars(tie,0.005,mY);
@@ -219,7 +253,7 @@ const legs=PEDS.map(([x,z])=>{const g2=new THREE.Group(); const f=0.203,tf=0.011
   [[0,0.152,0.012,0.095],[0,-0.152,0.012,0.095],[0.0505,0,0.093,0.012],[-0.0505,0,0.093,0.012]].forEach(([dx,dz,w,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,0.2,d),mLeg); m.position.set(dx,0.1,dz); g2.add(m);});
   g2.position.set(x,2.8,z); g2.visible=false; scene.add(g2); return g2;});
 
-// ---------- floating dimensions (shown on the finished foundation) ----------
+// ---------- floating dimensions ----------
 const labels=[]; function scaleLabels(){const a=camera.aspect||1; const k=Math.min(1,a*1.05); labels.forEach(sp=>{const h=sp.userData.h*k; sp.scale.set(h*sp.userData.r,h,1);});}
 const dimG=new THREE.Group(); dimG.visible=false; scene.add(dimG);
 const dMat=new THREE.LineBasicMaterial({color:0x0b3d91,depthTest:false,transparent:true});
@@ -239,12 +273,17 @@ dim([-0.4,0.02,0],[-0.4,0.02,4.4],'4400',[-0.05,0.16,0]);
 dim([6.15,0.02,4.4],[6.15,0.02,6.9],'2500',[0.6,0.05,0.6]);
 dim([3.3,0.02,7.3],[5.8,0.02,7.3],'2500 crusher raft'); dim([5.8,0.02,7.3],[6.6,0.02,7.3],'800',[0.05,0.16,0]);
 dim([-0.4,-0.4,4.75],[-0.4,0,4.75],'400 raft',[-0.55,0,0],[0.07,0,0]);
-// screen block
-dim([0.3,2.03,3.62],[6.3,2.03,3.62],'6000 screen block',[0,0.18,0]);
+// screen table
+dim([0.3,2.03,3.62],[6.3,2.03,3.62],'6000 slab',[0,0.18,0]);
 dim([0.08,2.03,0.98],[0.08,2.03,3.42],'2440',[-0.35,0.5,-0.7]);
-dim([6.8,0,1.0],[6.8,1.5,1.0],'1500 compacted crusher run',[1.05,0,0],[0.07,0,0]);
-dim([6.8,1.5,1.0],[6.8,2.0,1.0],'500 RC slab → +2000',[0.95,0.05,0],[0.07,0,0]);
-dim([0.3,1.2,3.7],[0.5,1.2,3.7],'200 wall',[0.05,0.15,0]);
+dim([6.8,0,1.0],[6.8,1.7,1.0],'1700 clear under slab',[0.95,0,0],[0.07,0,0]);
+dim([6.8,1.7,1.0],[6.8,2.0,1.0],'300 slab → +2000',[0.85,0.08,0],[0.07,0,0]);
+dim([0.6,0.8,3.95],[3.0275,0.8,3.95],'2428 c/c',[0,0.14,0]);
+dim([3.0275,0.8,3.95],[6.075,0.8,3.95],'3048 c/c',[0.5,0.14,0]);
+dim([-0.05,0.9,1.28],[-0.05,0.9,3.12],'1840 c/c',[-0.1,0.14,0]);
+txt('600×600 column',[0.75,0.3,3.8]);
+txt('450×450 column',[6.3,1.3,3.6]);
+txt('concealed beams (X-ray)',[2.5,1.55,3.6]);
 // pedestals
 dim([0.05,2.0,3.17],[0.05,2.8,3.17],'pedestal 500×400 → +2800',[-0.85,-0.15,0.35],[0.07,0,0]);
 dim([0.6025,3.0,3.17],[0.6025,3.0,1.23],'1940 c/c',[0,0.16,0]);
@@ -254,6 +293,7 @@ dim([3.475,0.78,5.85],[5.625,0.78,5.85],'2150 crusher block');
 dim([5.98,0.78,3.42],[5.98,0.78,5.5],'2080',[0.32,0.1,0]);
 dim([3.1,0,5.62],[3.1,0.375,5.62],'375 crusher run',[-0.75,0,0],[0.07,0,0]);
 dim([3.1,0.375,5.62],[3.1,0.75,5.62],'375 RC slab → +750',[-0.8,0.04,0],[0.07,0,0]);
+dim([CB.x0,0.55,5.75],[CB.x0+T,0.55,5.75],'200 wall',[-0.05,0.14,0]);
 let dimsOn=true;
 
 // ---------- timeline ----------
@@ -262,59 +302,61 @@ function ph(t0,t1,title,desc,fn){P.push({t0,t1,title,desc,fn});}
 let t=0;
 ph(0,2,'Site set out','Common raft footprint: 6600 × 4400 with a 2500 × 2500 extension for the crusher block, 800 from the end. Raft top = D&G datum ±0.00.',p=>{});
 ph(2,5,'Raft formwork','Timber edge forms set around the L-shaped raft, 400 deep.',p=>formState(raftForms,mFormRaft,p,0));
-ph(5,9,'Raft reinforcement + wall starters','Bottom and top Y-bar mats both ways; starter bars cast in for every wall of both blocks.',p=>{reveal(raftBars,p*1.4); reveal(starterBars,(p-0.45)/0.55);});
+ph(5,9,'Raft reinforcement + starters','Bottom and top Y-bar mats both ways; starter bars cast in for the 6 columns and the crusher block walls.',p=>{reveal(raftBars,p*1.4); reveal(starterBars,(p-0.45)/0.55);});
 ph(9,13,'Pour raft','400 mm raft poured and vibrated across the whole footprint.',p=>grow(raft,p));
 ph(13,15,'Strip raft formwork','Edge forms struck after curing.',p=>formState(raftForms,mFormRaft,1,p));
-ph(15,18,'Screen block wall reinforcement','Y-bars both faces of the 200 mm walls, lapped on the starters, left projecting above +1500 for the top slab.',p=>reveal(sWallBars,p));
-ph(18,21,'Screen block wall formwork','Inner and outer wall forms to +1500.',p=>formState(sWallForm,mFormWall,p,0));
-ph(21,25,'Pour screen block walls','200 mm walls poured to +1500 around a 6000 × 2440 footprint.',p=>sWalls.forEach(m=>grow(m,p)));
-ph(25,27,'Strip wall formwork','Forms struck – the open box is ready for filling once cured.',p=>formState(sWallForm,mFormWall,1,p));
-ph(27,30,'Crusher block walls','Same 200 mm wall design, 2080 × 2150, cast against the screen block face. Reinforce and form to +375.',p=>{reveal(cWallBars,p*1.5); formState(cWallForm,mFormCw,(p-0.35)/0.65,0);});
-ph(30,32,'Pour crusher block walls','Crusher block walls poured to +375.',p=>cWalls.forEach(m=>grow(m,p)));
-ph(32,33.5,'Strip crusher wall formwork','',p=>formState(cWallForm,mFormCw,1,p));
-const FILL0=33.5, LT=2.5;
-for(let i=0;i<8;i++) ph(FILL0+i*LT,FILL0+(i+1)*LT,`Crusher run – screen block layer ${i+1} of 8`,'Placed loose (~245) and compacted with a plate compactor to ~190 per layer, up to +1500. Light compactor within 500 of the walls.',p=>{});
-const CF0=FILL0+8*LT;
-for(let i=0;i<2;i++) ph(CF0+i*LT,CF0+(i+1)*LT,`Crusher run – crusher block layer ${i+1} of 2`,'Bottom half of the crusher block filled and compacted to +375.',p=>{});
+ph(15,19,'Column cages','Four 600 × 600 columns under the screen pedestals, two 450 × 450 at the far end. Main bars lapped on the starters and left long to anchor into the slab; links at 150.',p=>{reveal(colBars,p*1.6); reveal(colLinks,(p-0.35)/0.65);});
+ph(19,22,'Column formwork','Column boxes set plumb to the slab soffit at +1700.',p=>formState(colForm,mFormCol,p,0));
+ph(22,26,'Pour columns','Columns poured to +1700 and vibrated.',p=>cols.forEach(m=>grow(m,p)));
+ph(26,28,'Strip column formwork','Forms struck after curing.',p=>formState(colForm,mFormCol,1,p));
+ph(28,31,'Crusher block walls','Same 200 mm wall design as before, 2080 × 2150, against the screen table. Reinforce and form to +375.',p=>{reveal(cWallBars,p*1.5); formState(cWallForm,mFormCw,(p-0.35)/0.65,0);});
+ph(31,33,'Pour crusher block walls','Crusher block walls poured to +375.',p=>cWalls.forEach(m=>grow(m,p)));
+ph(33,34.5,'Strip crusher wall formwork','',p=>formState(cWallForm,mFormCw,1,p));
+const LT=2.5, CF0=34.5;
+for(let i=0;i<2;i++) ph(CF0+i*LT,CF0+(i+1)*LT,`Crusher run – crusher block layer ${i+1} of 2`,'Placed loose (~245) and compacted with a plate compactor to ~190 per layer – bottom half filled to +375.',p=>{});
 const S0=CF0+2*LT;
-ph(S0,S0+2.5,'Top slab edge formwork','Outside forms only – the compacted fill is the base. Screen slab +1500 → +2000, crusher slab +375 → +750.',p=>formState(slabForm,mFormSlab,p,0));
-ph(S0+2.5,S0+7.5,'Top slab steel: Y-bar mats, BRC, starters, EP2','Bottom & top Y-bar mats, wall bars bent into the slab, BRC mesh, pedestal starter bars and the 3 Conveyor-10 plates (EP2) set flush with the top.',p=>{reveal(slabYBars,p*1.6); reveal(brc,(p-0.4)/0.35); reveal(pedStart,(p-0.6)/0.25); EP2.forEach((m,i)=>m.visible=p>0.82+i*0.05);});
-ph(S0+7.5,S0+11.5,'Pour top slabs','500 mm screen slab and 375 mm crusher slab poured over the wall tops – one monolithic cap each.',p=>{grow(sSlab,p); grow(cSlab,p);});
-ph(S0+11.5,S0+13.5,'Strip slab formwork','',p=>formState(slabForm,mFormSlab,1,p));
-const PD=S0+13.5;
+ph(S0,S0+3.5,'Falsework: props + soffit deck','Steel props and timber bearers on the raft, plywood soffit deck at +1700 between the columns.',p=>{reveal(props,p*1.5); reveal(bearerB,(p-0.45)/0.3); deck.visible=p>0.75; mPly.opacity=ease((p-0.75)/0.25); mProp.opacity=1;});
+ph(S0+3.5,S0+5.5,'Slab edge formwork','Edge forms round the screen slab (+1700 → +2000) and the crusher slab (+375 → +750, on the compacted fill).',p=>{formState(sSlabForm,mFormSlab,p,0); formState(cSlabForm,mFormSlab,p,0);});
+ph(S0+5.5,S0+11,'Slab steel: concealed beams, mats, BRC, starters, EP2','Concealed beam cages on every column line (purple), bottom and top Y-bar mats, BRC mesh, pedestal starter bars cast in, and the 3 Conveyor-10 plates (EP2) set flush with the top.',
+  p=>{reveal(beamBars,p*2.2); reveal(beamLinks,(p-0.1)/0.35); reveal(slabMats,(p-0.35)/0.3); reveal(cSlabBars,(p-0.35)/0.3); reveal(brc,(p-0.6)/0.2); reveal(pedStart,(p-0.75)/0.15); EP2.forEach((m,i)=>m.visible=p>0.88+i*0.04);});
+ph(S0+11,S0+15,'Pour slabs','300 mm screen slab (beams poured monolithic with it) and 375 mm crusher slab.',p=>{grow(sSlab,p); grow(cSlab,p);});
+ph(S0+15,S0+18.5,'Strip slab forms + falsework','After curing: edge forms struck, soffit deck lowered and props removed – the open space under the slab is revealed.',
+  p=>{formState(sSlabForm,mFormSlab,1,Math.min(1,p*2.5)); formState(cSlabForm,mFormSlab,1,Math.min(1,p*2.5));
+      const q=ease((p-0.3)/0.7); deck.position.y=SB.sof-0.009-q*0.35; mPly.opacity=1-q; deck.visible=q<1; mProp.opacity=1-q; if(q>=1){props.im.visible=false; bearerB.im.visible=false;}});
+const PD=S0+18.5;
 ph(PD,PD+3,'Pedestal cages + formwork','Four D&G pedestals 500 × 400: ties on the cast-in starters, then forms to +2755.',p=>{reveal(pedTies,p*1.6); formState(pedForm,mFormPed,(p-0.45)/0.55,0);});
 ph(PD+3,PD+6,'Pour pedestals','Pedestals poured to +2755.',p=>peds.forEach(m=>grow(m,p)));
 ph(PD+6,PD+8.5,'EP1 plates, strip forms','EP1 550 × 450 × 20 bedded on each pedestal (top +2775); pedestal forms struck.',p=>{formState(pedForm,mFormPed,1,p); EP1.forEach((m,i)=>{m.visible=p>0.15+i*0.1;});});
-ph(PD+8.5,PD+12,'Cap plates + tower legs','Existing cap plates (tower legs already welded) placed on EP1 and welded all round – top of cap +2800, legs stiffened with PL18.',p=>{caps.forEach((m,i)=>m.visible=p>0.1+i*0.08); legs.forEach((m,i)=>{m.visible=p>0.45+i*0.1; m.scale.y=Math.max(0.001,ease((p-0.45-i*0.1)/0.25));});});
-ph(PD+12,PD+22,'Finished foundation','Screen block (+2000, pedestals to +2800) and crusher block (+750) on the common raft. Toggle X-ray to see the compacted crusher run and steel inside.',p=>{});
+ph(PD+8.5,PD+12,'Cap plates + tower legs','Existing cap plates (tower legs already welded) placed on EP1 and welded all round – top of cap +2800.',p=>{caps.forEach((m,i)=>m.visible=p>0.1+i*0.08); legs.forEach((m,i)=>{m.visible=p>0.45+i*0.1; m.scale.y=Math.max(0.001,ease((p-0.45-i*0.1)/0.25));});});
+ph(PD+12,PD+22,'Finished foundation','Screen table (slab +2000 on 6 columns, pedestals to +2800) and crusher block (+750) on the common raft. Toggle X-ray to see the concealed beams, column steel and compacted crusher run.',p=>{});
 const TOTAL=P[P.length-1].t1;
 
+const ALLBARS=[raftBars,starterBars,colBars,colLinks,cWallBars,cSlabBars,beamBars,beamLinks,slabMats,brc,pedStart,pedTies];
+const CONC=[raft,...cols,...cWalls,sSlab,cSlab,...peds];
 function resetAll(){
-  [[raftForms,mFormRaft],[sWallForm,mFormWall],[cWallForm,mFormCw],[slabForm,mFormSlab],[pedForm,mFormPed]].forEach(([l,m])=>formState(l,m,0,0));
-  [raftBars,starterBars,sWallBars,cWallBars,slabYBars,brc,pedStart,pedTies].forEach(b=>reveal(b,0));
-  [raft,...sWalls,...cWalls,sSlab,cSlab,...peds].forEach(m=>grow(m,0));
+  [[raftForms,mFormRaft],[colForm,mFormCol],[cWallForm,mFormCw],[sSlabForm,mFormSlab],[cSlabForm,mFormSlab],[pedForm,mFormPed]].forEach(([l,m])=>formState(l,m,0,0));
+  [...ALLBARS,props,bearerB].forEach(b=>reveal(b,0));
+  CONC.forEach(m=>grow(m,0));
   [...EP2,...EP1,...caps,...legs].forEach(m=>m.visible=false);
+  deck.visible=false; deck.position.y=SB.sof-0.009; mPly.opacity=1; mProp.opacity=1;
 }
 function setTime(tt){
   t=Math.max(0,Math.min(TOTAL,tt));
   resetAll();
   for(const q of P){ if(t<q.t0) continue; const p=(t-q.t0)/(q.t1-q.t0); q.fn(Math.max(0,Math.min(1,p)));}
-  // fill layers + compactor
   comp.visible=false;
-  const doLayers=(arr,B,t0)=>arr.forEach((m,i)=>{const s=t0+i*LT, p=(t-s)/LT;
+  cFill.forEach((m,i)=>{const s=CF0+i*LT, p=(t-s)/LT;
     if(p<=0){m.visible=false;return;} m.visible=true; let h;
     if(p<0.22){h=TL*ease(p/0.22);} else if(p<1){const q=(p-0.22)/0.78; h=TL-(TL-TC)*ease(q);
-      const cp=compactorPath(B,q); comp.visible=true; comp.position.set(cp.x,i*TC+h+0.004*Math.sin(t*90),cp.z); comp.rotation.y=cp.dir>0?Math.PI:0;} else h=TC;
+      const cp=compactorPath(CB,q); comp.visible=true; comp.position.set(cp.x,i*TC+h+0.004*Math.sin(t*90),cp.z); comp.rotation.y=cp.dir>0?Math.PI:0;} else h=TC;
     m.scale.y=Math.max(0.001,h);});
-  doLayers(sFill,SB,FILL0); doLayers(cFill,CB,CF0);
-  // caption
   let cur=P[0],idx=0; P.forEach((q,i)=>{if(t>=q.t0) {cur=q; idx=i;}});
   document.getElementById('capn').textContent=`Step ${idx+1} of ${P.length}`;
   document.getElementById('capt').textContent=cur.title; document.getElementById('capd').textContent=cur.desc;
   scrub.value=Math.round(t/TOTAL*1000); document.getElementById('tl').textContent=`${t.toFixed(0)} / ${TOTAL.toFixed(0)} s`;
   stepSel.value=idx;
   dimG.visible=dimsOn&&t>=P[P.length-1].t0;
-  if(steelOff) [raftBars,starterBars,sWallBars,cWallBars,slabYBars,brc,pedStart,pedTies].forEach(b=>b.im.visible=false);
+  if(steelOff) ALLBARS.forEach(b=>b.im.visible=false);
 }
 
 // ---------- UI ----------
@@ -335,14 +377,13 @@ sb.onclick=()=>{steelOff=!steelOff; sb.classList.toggle('on',steelOff); sb.textC
 const db=document.getElementById('dims'); db.onclick=()=>{dimsOn=!dimsOn; db.classList.toggle('on',dimsOn); setTime(t);};
 let xray=false; const xb=document.getElementById('xray');
 xb.onclick=()=>{xray=!xray; xb.classList.toggle('on',xray); concreteMats.forEach(m=>{m.transparent=xray; m.opacity=xray?0.22:1; m.depthWrite=!xray; m.needsUpdate=true;});
-  [raft,...sWalls,...cWalls,sSlab,cSlab,...peds].forEach(m=>{m.castShadow=!xray;});};
+  CONC.forEach(m=>{m.castShadow=!xray;});};
 
 function resize(){const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); if(typeof scaleLabels==='function') scaleLabels();}
 window.addEventListener('resize',resize); resize(); resetView();
 let last=performance.now();
 function loop(now){const dt=Math.min(0.1,(now-last)/1000); last=now;
   if(playing){setTime(t+dt*speed); if(t>=TOTAL) setPlay(false);}
-  else if(comp.visible){comp.position.y+=0;}
   controls.autoRotate=playing&&t>P[P.length-1].t0; controls.autoRotateSpeed=1.2;
   controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop);}
 setTime(0); requestAnimationFrame(loop);
