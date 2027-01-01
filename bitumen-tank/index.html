@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Bitumen system film and walk-through</title>
+<meta name="claude:search" content="An interactive 3D film of a bitumen system at an asphalt plant: a vertical electrically heated tank, six horizontal tanks, a road tanker, discharge pit, pumps and a containerised asphalt plant with its 3-way valve and weigher. Play the film, pan around freely, or walk the site in first person, climb ladders, open hatches and turn valves. Golden late-afternoon cinematic look, like an industrial simulator game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f6f3ee;--dim:#d4cec4;--red:#e0382a;--pane:rgba(20,18,16,.72);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:max(18px,env(safe-area-inset-left,0px));--r:max(18px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#15120f;color:var(--ink);font:500 16px/1.45 Barlow,system-ui,sans-serif;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity 1.2s}.ready #c{opacity:1}
+h1,#capt,.big{font-family:"Barlow Condensed",Barlow,sans-serif}
+button,summary{font:600 15px/1 Barlow,system-ui,sans-serif;color:var(--ink);background:var(--pane);border:0;border-radius:4px;min-height:44px;padding:0 16px;cursor:pointer;touch-action:manipulation}
+button:hover,summary:hover{background:rgba(58,52,46,.86)}button[aria-pressed=true]{background:var(--ink);color:#1a1714}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}body:not([data-mode=intro]) #intro,[data-mode=intro] .hud,[data-mode=explore] .film,body:not([data-mode=explore]) .foot,[data-mode=free] .bars,[data-mode=free] #cap{display:none!important}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(24px + var(--t)) var(--r) calc(34px + var(--b)) var(--l);background:linear-gradient(0deg,rgba(18,14,11,.86),rgba(18,14,11,.25) 46%,transparent 70%)}
+#intro h1{font-size:clamp(40px,8.4vw,92px);line-height:.95;margin:0 0 12px;font-weight:700;max-width:12em;text-wrap:balance}#intro p{margin:0 0 20px;max-width:34em;color:var(--dim)}
+#intro .go{display:flex;flex-wrap:wrap;gap:10px}#intro .go button{min-height:54px;padding:0 24px;font-size:17px}#intro .go button:first-child{background:var(--red)}#intro small{display:block;margin-top:18px;color:var(--dim);font-size:13px;max-width:62ch}
+#load{position:fixed;left:var(--l);right:var(--r);bottom:calc(40px + var(--b));font-size:15px}#load i{display:block;height:3px;background:rgba(255,255,255,.2);margin-top:10px}#bar{display:block;height:3px;width:6%;background:var(--red);transition:width .5s}.ready #load{display:none}body:not(.ready) #intro .go,body:not(.ready) #intro small{visibility:hidden}
+.bars{position:fixed;left:0;right:0;height:5.2vh;background:#000;pointer-events:none}.bars.a{top:0}.bars.z{bottom:0}@media(max-aspect-ratio:1/1){.bars{display:none}}
+.top{position:fixed;top:calc(14px + var(--t));right:var(--r);left:var(--l);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none}.top>*{pointer-events:auto}
+#cap{position:fixed;left:var(--l);bottom:calc(150px + var(--b));max-width:min(560px,86vw);opacity:0;transform:translateY(8px);transition:opacity .5s,transform .6s;text-shadow:0 1px 14px rgba(0,0,0,.75),0 0 3px rgba(0,0,0,.6);pointer-events:none}#cap.on{opacity:1;transform:none}
+#capt{font-size:clamp(28px,4vw,44px);line-height:1.02;font-weight:700}#capd{font-size:clamp(16px,1.5vw,19px);margin-top:8px}#cap.big #capt{font-size:clamp(40px,7vw,84px)}
+.ctl{position:fixed;left:0;right:0;bottom:0;padding:34px var(--r) calc(14px + var(--b)) var(--l);background:linear-gradient(0deg,rgba(12,10,8,.82),transparent)}
+#chap{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px;position:relative}#chap button{flex:none;background:none;padding:0 10px;color:var(--dim);font-weight:500}#chap button[aria-current=true]{color:#fff;font-weight:600;box-shadow:inset 0 -3px var(--red);border-radius:0}
+.row{display:flex;align-items:center;gap:14px}#play{min-width:84px}#time{font-variant-numeric:tabular-nums;font-size:14px;color:var(--dim);white-space:nowrap}
+.seek{position:relative;flex:1;height:44px;display:flex;align-items:center}.seek::before,#fill{content:"";position:absolute;left:0;height:4px;background:rgba(255,255,255,.28);width:100%}#fill{background:var(--red);width:0}#ticks i{position:absolute;top:18px;width:2px;height:8px;background:#fff;opacity:.6}
+#seek{position:relative;width:100%;height:44px;margin:0;appearance:none;background:none;cursor:pointer}#seek::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:#fff}#seek::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff}
+#end{position:fixed;inset:0;display:none;place-content:center;justify-items:center;gap:14px;background:rgba(14,11,9,.62);text-align:center;padding:24px}#end.on{display:grid}#end .big{font-size:clamp(34px,6vw,64px);font-weight:700;line-height:1}#end div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}body:not([data-mode=film]) #end{display:none}
+#dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 4px #000;transition:.15s}#dot.hit{width:16px;height:16px;margin:-8px;background:none;border:2px solid #fff}
+#use{position:fixed;left:50%;top:58%;transform:translateX(-50%);background:var(--pane);padding:10px 16px;border-radius:4px;text-align:center;max-width:84vw}#usen{font-weight:600;display:block}#used{color:var(--dim);font-size:15px}#use kbd{font:600 14px Barlow;background:#fff;color:#1a1714;border-radius:3px;padding:1px 7px;margin-right:7px}
+#stat{position:fixed;left:var(--l);top:calc(14px + var(--t));background:var(--pane);border-radius:4px;padding:10px 14px;font-size:14px;width:218px}#stat div{display:flex;justify-content:space-between;gap:12px;line-height:1.65}#stat span{color:var(--dim)}#stat b{font-variant-numeric:tabular-nums;font-weight:600}
+#tasks{position:fixed;right:var(--r);top:calc(70px + var(--t));width:262px;background:var(--pane);border-radius:4px;font-size:14px}#tasks summary,#warp summary{display:flex;align-items:center;list-style:none;background:none}#tasks ol{margin:0;padding:0 16px 14px 34px}#tasks li{margin:5px 0}#tasks li.ok{color:#a9a196;text-decoration:line-through}
+#warp{position:relative}#warp div{position:absolute;right:0;top:50px;display:grid;gap:4px;width:210px;z-index:3}#warp summary{background:var(--pane)}#warp div button{text-align:left;background:#1a1714}.top{z-index:20}
+#joy{position:fixed;left:calc(var(--l) + 6px);bottom:calc(30px + var(--b));width:128px;height:128px;border-radius:50%;background:rgba(20,18,16,.42);border:2px solid rgba(255,255,255,.4);touch-action:none;display:none}#nub{position:absolute;inset:38px;border-radius:50%;background:rgba(255,255,255,.82)}
+#usebtn{position:fixed;right:calc(var(--r) + 6px);bottom:calc(52px + var(--b));width:88px;height:88px;border-radius:50%;background:var(--red);font-size:18px;display:none;padding:0}
+#keys{position:fixed;left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);font-size:14px;color:var(--ink);background:var(--pane);padding:8px 14px;border-radius:4px;white-space:nowrap}
+#toast{position:fixed;left:50%;top:calc(24% + var(--t));transform:translate(-50%,-8px);background:#fff;color:#1a1714;padding:12px 18px;border-radius:4px;font-weight:600;max-width:min(520px,88vw);opacity:0;transition:.25s;pointer-events:none}#toast.on{opacity:1;transform:translate(-50%,0)}
+#kg{position:fixed;right:var(--r);top:calc(84px + var(--t));background:var(--pane);border-radius:4px;padding:10px 14px;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
+#hint{position:fixed;right:var(--r);bottom:calc(150px + var(--b));font-size:14px;color:var(--dim);text-shadow:0 0 6px #000}
+@media(pointer:coarse){#joy,#usebtn{display:block}#keys{display:none}#use{top:auto;bottom:calc(178px + var(--b))}#use kbd{display:none}}
+@media(max-width:700px){.top button,.top summary{padding:0 11px;font-size:14px}#hint{display:none}#stat{width:172px;font-size:13px;padding:8px 10px;top:calc(68px + var(--t))}#tasks{width:150px;top:calc(68px + var(--t))}#tasks[open]{width:min(262px,calc(100vw - 200px))}#tasks summary{padding:0 12px;font-size:14px}#tasks ol{font-size:13px;padding:0 10px 10px 26px}#cap{bottom:calc(142px + var(--b))}#full{display:none}[data-mode=explore] #stat,[data-mode=explore] #tasks,[data-mode=explore] #tasks[open]{top:calc(120px + var(--t))}}
+@media(max-height:480px){#stat{top:calc(66px + var(--t))!important;padding:6px 10px}#cap{bottom:118px}#stat{font-size:12px;line-height:1.3}#tasks ol{max-height:120px;overflow:auto}}
+@media(prefers-reduced-motion:reduce){#cap,#toast{transition:none}}
+</style></head>
+<body data-mode="intro">
+<canvas id="c" aria-label="3D view of the bitumen system"></canvas>
+<div class="bars a film"></div><div class="bars z film"></div>
+<section id="intro"><h1>Bitumen, from tanker to mixer and back</h1><p>Watch VT1, the six horizontal tanks and the plant work as one system. Then walk the site yourself.</p>
+<div class="go"><button data-go="film">Play the film</button><button data-go="explore">Explore on foot</button><button data-go="free">Free view</button></div>
+<small>VT1, the pit, pump P2 and lines A, B and C are drawn to the quotation drawings. Tanks T1 to T6, the yard and the CSD3000-type plant are simplified and not to exact size. Times and the 180 kg batch are examples. People adapted from MakeHuman (CC0), not portraits of real staff.</small></section>
+<div id="load">Loading the site<i><b id="bar"></b></i></div>
+<div id="cap" class="film hud" aria-live="polite"><div id="capt"></div><div id="capd"></div></div>
+<div id="kg" class="film hud" hidden></div>
+<div id="hint" class="film hud">Drag to look around. Scroll or pinch to zoom.</div>
+<nav class="top hud" aria-label="View"><button data-go="film">Film</button><button data-go="free">Free view</button><button data-go="explore">Explore</button>
+<button id="xr" class="foot" aria-pressed="false">X-ray</button><details id="warp" class="foot"><summary>Go to</summary><div><button data-warp="vt1">Tank VT1</button><button data-warp="roof">VT1 roof</button><button data-warp="pit">Pit and tanker</button><button data-warp="tanks">Tanks T1 to T6</button><button data-warp="plant">Plant</button><button data-warp="weigh">Weigher and 3-way valve</button></div></details>
+<button id="snd">Sound on</button><button id="full">Full screen</button></nav>
+<div class="ctl film hud"><div id="chap" aria-label="Chapters"></div><div class="row"><button id="play">Pause</button><div class="seek"><span id="fill"></span><span id="ticks"></span><input id="seek" type="range" min="0" max="222" step="0.05" value="0" aria-label="Film position"></div><span id="time"></span></div></div>
+<div id="end" class="hud"><div class="big">Now walk it yourself</div><div><button data-go="explore">Explore on foot</button><button data-go="film">Play again</button></div></div>
+<div id="dot" class="foot"></div><div id="use" class="foot" hidden><span id="usen"></span><kbd>E</kbd><span id="used"></span></div>
+<div id="stat" class="foot"></div><details id="tasks" class="foot" open><summary>Things to do</summary><ol id="todo"></ol></details>
+<div id="joy" class="foot"><div id="nub"></div></div><button id="usebtn" class="foot">Use</button>
+<div id="keys" class="foot">W A S D walk, Shift run, mouse look, E use, X x-ray, Esc free the mouse</div><div id="toast" role="status"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js"}}</script>
+<script type="module" src="./main.js"></script>
+</body></html>
